@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetPro — Gestion de Flotte</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c0f;--sf:#111318;--s2:#181c23;--bd:#222630;--ac:#f0a500;--gn:#22c55e;--rd:#ef4444;--bl:#3b82f6;--pu:#a855f7;--tx:#e8eaf0;--mu:#6b7280;--fh:'Syne',sans-serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;}
+*{margin:0;padding:0;box-sizing:border-box;}body{background:var(--bg);color:var(--tx);font-family:var(--fb);min-height:100vh;}
+#ld{position:fixed;inset:0;background:var(--bg);z-index:2000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.sp{width:38px;height:38px;border:3px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#ls{position:fixed;inset:0;background:var(--bg);z-index:1000;display:none;align-items:center;justify-content:center;}
+#ls.on{display:flex;}
+.lb{width:400px;background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:40px;}
+.ll{font-family:var(--fh);font-size:28px;font-weight:800;text-align:center;margin-bottom:6px;}.ll span{color:var(--ac);}
+.ls2{text-align:center;color:var(--mu);font-size:11px;font-family:var(--fm);letter-spacing:2px;margin-bottom:28px;}
+.le{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--rd);margin-bottom:14px;display:none;}
+.le.on{display:block;}
+#ap{display:none;height:100vh;}#ap.on{display:flex;}
+.sb{width:240px;min-height:100vh;background:var(--sf);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;}
+.sbl{padding:22px 20px;border-bottom:1px solid var(--bd);}
+.slt{font-family:var(--fh);font-size:20px;font-weight:800;}.slt span{color:var(--ac);}
+.sls{font-size:10px;color:var(--mu);font-family:var(--fm);letter-spacing:2px;margin-top:2px;}
+.up{margin:14px;background:var(--s2);border-radius:10px;padding:12px;border:1px solid var(--bd);}
+.un{font-size:13px;font-weight:600;}.ur{font-size:10px;font-family:var(--fm);margin-top:3px;}
+.ra{color:#f0a500;}.rr{color:#3b82f6;}.rc{color:#22c55e;}.rt{color:#a855f7;}
+nav{flex:1;padding:8px 0;overflow-y:auto;}
+.ns{padding:6px 20px 4px;font-size:9px;color:var(--mu);font-family:var(--fm);letter-spacing:2px;text-transform:uppercase;}
+.ni{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13px;color:var(--mu);border-left:2px solid transparent;transition:all .15s;}
+.ni:hover{color:var(--tx);background:var(--s2);}.ni.on{color:var(--ac);border-left-color:var(--ac);background:rgba(240,165,0,.07);}
+.sf{padding:16px;border-top:1px solid var(--bd);}
+.od{display:inline-block;width:7px;height:7px;background:var(--gn);border-radius:50%;margin-right:6px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.ma{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.tb{padding:18px 30px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;background:var(--sf);flex-shrink:0;}
+.tt{font-family:var(--fh);font-size:21px;font-weight:700;}.ta{display:flex;gap:10px;align-items:center;}
+.ct{flex:1;overflow-y:auto;padding:26px 30px;}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-family:var(--fb);font-size:13px;font-weight:500;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.bp{background:var(--ac);color:#000;}.bp:hover{background:#e09800;}
+.bg{background:var(--s2);color:var(--tx);border:1px solid var(--bd);}.bg:hover{border-color:var(--ac);color:var(--ac);}
+.bd2{background:var(--rd);color:#fff;}.bsm{padding:5px 12px;font-size:12px;}.btn:disabled{opacity:.4;cursor:not-allowed;}
+.kg{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.kc{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:20px;position:relative;overflow:hidden;}
+.kc::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 14px 0 60px;opacity:.15;}
+.ky::after{background:var(--ac);}.kgn::after{background:var(--gn);}.kr::after{background:var(--rd);}.kb::after{background:var(--bl);}
+.kl{font-size:10px;color:var(--mu);font-family:var(--fm);letter-spacing:1px;text-transform:uppercase;}
+.kv{font-family:var(--fh);font-size:30px;font-weight:800;margin:6px 0 4px;}.ks{font-size:11px;color:var(--mu);}
+.ky .kv{color:var(--ac);}.kgn .kv{color:var(--gn);}.kr .kv{color:var(--rd);}.kb .kv{color:var(--bl);}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.shtit{font-family:var(--fh);font-size:16px;font-weight:700;}
+.tw{background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow:hidden;margin-bottom:24px;}
+table{width:100%;border-collapse:collapse;}
+th{padding:11px 16px;text-align:left;font-size:10px;font-family:var(--fm);color:var(--mu);letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid var(--bd);background:var(--s2);}
+td{padding:12px 16px;font-size:13px;border-bottom:1px solid var(--bd);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(255,255,255,.02);}
+.bdg{display:inline-block;padding:3px 10px;border-radius:99px;font-size:10px;font-family:var(--fm);}
+.bgg{background:rgba(34,197,94,.15);color:var(--gn);}.brr{background:rgba(239,68,68,.15);color:var(--rd);}
+.byy{background:rgba(240,165,0,.15);color:var(--ac);}.bbl{background:rgba(59,130,246,.15);color:var(--bl);}.bpu{background:rgba(168,85,247,.15);color:var(--pu);}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.ov.on{display:flex;}
+.mo{background:var(--sf);border:1px solid var(--bd);border-radius:18px;padding:30px;width:580px;max-height:90vh;overflow-y:auto;position:relative;}
+.mow{width:640px;}.mt2{font-family:var(--fh);font-size:18px;font-weight:700;margin-bottom:22px;}
+.mcl{position:absolute;top:18px;right:18px;background:var(--s2);border:1px solid var(--bd);color:var(--mu);border-radius:8px;padding:4px 10px;cursor:pointer;}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.f{display:flex;flex-direction:column;gap:5px;}
+.f label{font-size:10px;font-family:var(--fm);color:var(--mu);letter-spacing:1px;}
+.f input,.f select,.f textarea{background:var(--s2);border:1px solid var(--bd);border-radius:8px;color:var(--tx);font-family:var(--fb);font-size:13px;padding:9px 12px;outline:none;width:100%;}
+.f input:focus,.f select:focus{border-color:var(--ac);}.f select option{background:#1a1d25;}.f textarea{resize:vertical;min-height:70px;}
+.fa{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--bd);}
+.pm{background:var(--s2);border:2px solid var(--bd);border-radius:12px;padding:13px;cursor:pointer;text-align:center;transition:all .2s;color:var(--tx);}
+.pm.sy{border-color:var(--ac);background:rgba(240,165,0,.08);}.pm.sp{border-color:var(--pu);background:rgba(168,85,247,.08);}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+.mvb{background:linear-gradient(135deg,rgba(240,165,0,.12),rgba(224,92,0,.08));border:1px solid rgba(240,165,0,.25);border-radius:14px;padding:20px 24px;margin-bottom:22px;display:flex;gap:20px;align-items:center;}
+.vc{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:20px;}
+.al{display:flex;gap:12px;align-items:center;border-radius:12px;padding:14px 18px;margin-bottom:18px;}
+.alr{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);}
+.rc2{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:22px;margin-bottom:16px;}
+.rt2{font-family:var(--fh);font-size:15px;font-weight:700;margin-bottom:14px;}
+.rr2{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bd);font-size:13px;}
+.rr2:last-child{border-bottom:none;}.rr2 span:last-child{font-family:var(--fm);color:var(--ac);}
+.tos{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;z-index:9999;transform:translateY(80px);transition:transform .3s;}
+.tok{background:var(--gn);color:#000;}.ter{background:var(--rd);color:#fff;}.tos.on{transform:translateY(0);}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:99px;}
+.vplate{font-family:var(--fm);font-size:17px;font-weight:500;letter-spacing:2px;}
+.fb2{display:flex;gap:10px;align-items:center;background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:20px;}
+</style>
+</head>
+<body>
+<div id="ld">
+  <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800">Fleet<span style="color:#f0a500">Pro</span></div>
+  <div class="sp"></div>
+  <div style="font-size:11px;color:#6b7280;font-family:'DM Mono',monospace;letter-spacing:2px">VÉRIFICATION SESSION...</div>
+</div>
+<div id="ls">
+  <div class="lb">
+    <div class="ll">Fleet<span>Pro</span></div>
+    <div class="ls2">CONNEXION SÉCURISÉE · SUPABASE AUTH</div>
+    <div class="le" id="le"></div>
+    <div class="f" style="margin-bottom:14px"><label>ADRESSE EMAIL</label><input type="email" id="lem" placeholder="votre@email.sn" autocomplete="email"></div>
+    <div class="f" style="margin-bottom:20px"><label>MOT DE PASSE</label><input type="password" id="lpw" placeholder="••••••••" autocomplete="current-password"></div>
+    <button class="btn bp" id="lbtn" style="width:100%;padding:13px;font-size:14px;justify-content:center" onclick="doLogin()">SE CONNECTER</button>
+    <p style="text-align:center;font-size:10px;color:var(--mu);margin-top:14px;font-family:var(--fm)">Accès sécurisé · RLS Supabase · Données cloisonnées par rôle</p>
+  </div>
+</div>
+<div id="ap">
+  <div class="sb">
+    <div class="sbl"><div class="slt">Fleet<span>Pro</span></div><div class="sls">MULTI-ACCÈS · SÉCURISÉ</div></div>
+    <div class="up"><div class="un" id="uN">—</div><div class="ur" id="uR">—</div></div>
+    <nav id="sbN"></nav>
+    <div class="sf">
+      <div><span class="od"></span><span style="font-size:11px;color:var(--mu)">Connecté · Supabase</span></div>
+      <div style="margin-top:10px"><button class="btn bg bsm" onclick="doLogout()" style="width:100%">🚪 Déconnexion</button></div>
+    </div>
+  </div>
+  <div class="ma">
+    <div class="tb"><div class="tt" id="pgT">—</div><div class="ta" id="pgA"></div></div>
+    <div class="ct" id="pgC"><div style="text-align:center;padding:60px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div>Chargement...</div></div>
+  </div>
+</div>
+<!-- MODAL PARCOURS -->
+<div class="ov" id="mP"><div class="mo"><div class="mt2">📍 Enregistrer un Parcours</div><button class="mcl" onclick="cm('mP')">✕</button>
+  <div class="fg">
+    <div class="f"><label>DATE *</label><input type="date" id="pDt"></div>
+    <div class="f"><label>VÉHICULE</label><input type="text" id="pVh" readonly style="opacity:.6"></div>
+    <div class="f"><label>DÉPART *</label><input type="text" id="pDp" placeholder="Dakar Plateau"></div>
+    <div class="f"><label>ARRIVÉE *</label><input type="text" id="pAr" placeholder="Thiès"></div>
+    <div class="f"><label>KM DÉPART *</label><input type="number" id="pKd"></div>
+    <div class="f"><label>KM ARRIVÉE *</label><input type="number" id="pKa"></div>
+    <div class="f"><label>DURÉE</label><input type="text" id="pDu" placeholder="1h30"></div>
+    <div class="f"><label>CARBURANT (L)</label><input type="number" id="pCb" step="0.1"></div>
+  </div>
+  <div class="f" style="margin-top:14px"><label>OBJET DU TRAJET</label><input type="text" id="pOb" placeholder="Mission, réunion, livraison..."></div>
+  <div class="fa"><button class="btn bg" onclick="cm('mP')">Annuler</button><button class="btn bp" id="bSP" onclick="saveP()">✅ Enregistrer</button></div>
+</div></div>
+<!-- MODAL CARBURANT -->
+<div class="ov" id="mC"><div class="mo mow"><div class="mt2">⛽ Prise de Carburant</div><button class="mcl" onclick="cm('mC')">✕</button>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+    <div class="pm sy" id="pmC" onclick="setPM('c')"><div style="font-size:20px;margin-bottom:4px">💳</div><div style="font-size:13px;font-weight:600">Carte Carburant</div></div>
+    <div class="pm" id="pmE" onclick="setPM('e')"><div style="font-size:20px;margin-bottom:4px">💵</div><div style="font-size:13px;font-weight:600">Espèces à la pompe</div></div>
+  </div>
+  <div class="fg">
+    <div class="f"><label>DATE *</label><input type="date" id="cDt"></div>
+    <div class="f"><label>VÉHICULE</label><input type="text" id="cVh" readonly style="opacity:.6"></div>
+    <div class="f"><label>STATION SERVICE *</label><input type="text" id="cSt" placeholder="Total Liberté..."></div>
+    <div class="f"><label>KILOMÉTRAGE</label><input type="number" id="cKm"></div>
+    <div class="f"><label>LITRES *</label><input type="number" id="cLt" step="0.1" oninput="calcC()"></div>
+    <div class="f"><label>PRIX / LITRE (FCFA) *</label><input type="number" id="cPx" oninput="calcC()"></div>
+    <div class="f"><label>TOTAL (FCFA)</label><input type="number" id="cTt" readonly style="border-color:rgba(240,165,0,.4)"></div>
+  </div>
+  <div id="blC" style="margin-top:14px;padding:14px;background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.25);border-radius:10px">
+    <div style="font-size:10px;font-family:var(--fm);color:var(--bl);letter-spacing:1px;margin-bottom:10px">💳 CARTE CARBURANT</div>
+    <div class="fg">
+      <div class="f"><label>COMPAGNIE</label><select id="cCi" onchange="upCt()"><option value="Total Energies">Total Energies</option><option value="Shell">Shell</option><option value="Elton">Elton</option><option value="Oryx">Oryx</option></select></div>
+      <div class="f"><label>N° CARTE</label><select id="cNm"></select></div>
+      <div class="f"><label>N° TRANSACTION</label><input type="text" id="cTx" placeholder="TXN-0456"></div>
+    </div>
+    <div id="cSo" style="font-size:11px;font-family:var(--fm);margin-top:8px"></div>
+  </div>
+  <div id="blE" style="display:none;margin-top:14px;padding:14px;background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.25);border-radius:10px">
+    <div style="font-size:10px;font-family:var(--fm);color:var(--pu);letter-spacing:1px;margin-bottom:10px">💵 PRISE EN ESPÈCES</div>
+    <div class="fg">
+      <div class="f"><label>N° REÇU STATION</label><input type="text" id="cRc" placeholder="REC-2025-00789"></div>
+      <div class="f"><label>MOTIF</label><select id="cMo"><option>Urgence — carte indisponible</option><option>Station hors réseau</option><option>Plafond carte atteint</option><option>Zone isolée</option></select></div>
+    </div>
+    <div style="font-size:11px;color:rgba(168,85,247,.9);margin-top:10px;padding:8px;background:rgba(168,85,247,.08);border-radius:6px">⚠️ Reçu original à remettre au responsable dans les 24h.</div>
+  </div>
+  <div class="fa"><button class="btn bg" onclick="cm('mC')">Annuler</button><button class="btn bp" id="bSC" onclick="saveC()">✅ Enregistrer</button></div>
+</div></div>
+<!-- MODAL INCIDENT -->
+<div class="ov" id="mI"><div class="mo"><div class="mt2">⚠️ Déclarer un Incident</div><button class="mcl" onclick="cm('mI')">✕</button>
+  <div class="fg">
+    <div class="f"><label>DATE *</label><input type="date" id="iDt"></div>
+    <div class="f"><label>VÉHICULE</label><input type="text" id="iVh" readonly style="opacity:.6"></div>
+    <div class="f"><label>TYPE</label><select id="iTy"><option>Panne mécanique</option><option>Pneu crevé</option><option>Problème électrique</option><option>Carrosserie</option><option>Vol / Tentative</option></select></div>
+    <div class="f"><label>SÉVÉRITÉ</label><select id="iSv"><option>Mineur</option><option>Modéré</option><option>Majeur</option><option>Critique</option></select></div>
+    <div class="f" style="grid-column:1/-1"><label>LIEU *</label><input type="text" id="iLi" placeholder="RN1 — Rufisque"></div>
+  </div>
+  <div class="f" style="margin-top:14px"><label>DESCRIPTION DÉTAILLÉE *</label><textarea id="iDs" placeholder="Décrivez précisément ce qui s'est passé..."></textarea></div>
+  <div class="fa"><button class="btn bg" onclick="cm('mI')">Annuler</button><button class="btn bd2" id="bSI" onclick="saveI()">Déclarer l'incident</button></div>
+</div></div>
+<!-- MODAL ACCIDENT -->
+<div class="ov" id="mA"><div class="mo"><div class="mt2">💥 Déclarer un Accident</div><button class="mcl" onclick="cm('mA')">✕</button>
+  <div class="fg">
+    <div class="f"><label>DATE *</label><input type="date" id="aDt"></div>
+    <div class="f"><label>VÉHICULE</label><input type="text" id="aVh" readonly style="opacity:.6"></div>
+    <div class="f"><label>LIEU EXACT *</label><input type="text" id="aLi"></div>
+    <div class="f"><label>TIERS</label><select id="aTi"><option>Non</option><option>Oui - Véhicule tiers</option><option>Oui - Piéton</option></select></div>
+    <div class="f"><label>BLESSÉS</label><select id="aBl"><option>Aucun</option><option>Blessés légers</option><option>Blessés graves</option></select></div>
+    <div class="f"><label>DOMMAGES (FCFA)</label><input type="number" id="aDo"></div>
+  </div>
+  <div class="f" style="margin-top:14px"><label>CIRCONSTANCES *</label><textarea id="aDs" placeholder="Décrivez les circonstances..."></textarea></div>
+  <div class="fa"><button class="btn bg" onclick="cm('mA')">Annuler</button><button class="btn bd2" id="bSA" onclick="saveA()">Déclarer l'accident</button></div>
+</div></div>
+<div class="tos" id="tEl"></div>
+<script>
+// ============================================================
+// ⚠️  REMPLACEZ CES DEUX VALEURS PAR VOS CLÉS SUPABASE
+//     Supabase Dashboard → Settings → API
+// ============================================================
+const SB_URL = 'https://kchhghtgqrjjlvqqfkzv.supabase.co';
+const SB_KEY = 'sb_publishable_5dV4ZBAr5g8rxcluM5ns9g_n4JjfbxK';
+// ============================================================
+const { createClient } = supabase;
+const sb = createClient(SB_URL, SB_KEY);
+
+const RC = {
+  admin:{lbl:'Administrateur',col:'#f0a500'},
+  responsable:{lbl:'Responsable de Parc',col:'#3b82f6'},
+  chauffeur:{lbl:'Chauffeur',col:'#22c55e'},
+  technicien:{lbl:'Technicien',col:'#a855f7'},
+};
+const NAV = {
+  admin:[
+    {s:'VUE GLOBALE',items:[{i:'📊',l:'Tableau de bord',p:'dash'},{i:'👥',l:'Utilisateurs',p:'users'}]},
+    {s:'FLOTTE',items:[{i:'🚗',l:'Véhicules',p:'veh'},{i:'👤',l:'Chauffeurs',p:'chf'},{i:'🗺️',l:'Missions',p:'mis'}]},
+    {s:'SUIVI',items:[{i:'📍',l:'Parcours',p:'parc'},{i:'⛽',l:'Carburant',p:'carb'},{i:'⚠️',l:'Incidents',p:'inc'},{i:'💥',l:'Accidents',p:'acc'}]},
+    {s:'MAINTENANCE',items:[{i:'🔧',l:'Entretiens',p:'ent'}]},
+    {s:'RAPPORTS',items:[{i:'📈',l:'Rapports Mensuels',p:'rap'}]},
+  ],
+  responsable:[
+    {s:'VUE GLOBALE',items:[{i:'📊',l:'Tableau de bord',p:'dash'}]},
+    {s:'FLOTTE',items:[{i:'🚗',l:'Véhicules',p:'veh'},{i:'👤',l:'Chauffeurs',p:'chf'},{i:'🗺️',l:'Missions',p:'mis'}]},
+    {s:'SUIVI CHAUFFEURS',items:[{i:'📍',l:'Parcours',p:'parc'},{i:'⛽',l:'Carburant',p:'carb'},{i:'⚠️',l:'Incidents',p:'inc'},{i:'💥',l:'Accidents',p:'acc'}]},
+    {s:'MAINTENANCE',items:[{i:'🔧',l:'Entretiens',p:'ent'}]},
+    {s:'RAPPORTS',items:[{i:'📈',l:'Rapports Mensuels',p:'rap'}]},
+  ],
+  chauffeur:[
+    {s:'MON ESPACE',items:[{i:'🏠',l:'Mon tableau de bord',p:'dash'}]},
+    {s:'MES SAISIES',items:[{i:'📍',l:'Mes Parcours',p:'parc'},{i:'⛽',l:'Mes Prises Carburant',p:'carb'},{i:'⚠️',l:'Mes Incidents',p:'inc'},{i:'💥',l:'Mes Accidents',p:'acc'}]},
+  ],
+  technicien:[
+    {s:'MON ESPACE',items:[{i:'📊',l:'Tableau de bord',p:'dash'}]},
+    {s:'MAINTENANCE',items:[{i:'🚗',l:'Véhicules',p:'veh'},{i:'🔧',l:'Entretiens',p:'ent'}]},
+    {s:'SIGNALEMENTS',items:[{i:'⚠️',l:'Incidents',p:'inc'}]},
+  ],
+};
+
+let CU=null, CP=null, curCt=[];
+
+// BOOT
+async function boot(){
+  try{
+    const {data:{session}} = await sb.auth.getSession();
+    if(session){CU=session.user;await loadP();showApp();}
+    else showLogin();
+  }catch(e){showLogin();}
+}
+async function loadP(){
+  const {data,error} = await sb.from('profiles').select('*').eq('id',CU.id).single();
+  if(error||!data){await sb.auth.signOut();showLogin();return;}
+  CP=data;
+}
+function showLogin(){
+  document.getElementById('ld').style.display='none';
+  document.getElementById('ls').classList.add('on');
+  document.getElementById('ap').classList.remove('on');
+}
+function showApp(){
+  document.getElementById('ld').style.display='none';
+  document.getElementById('ls').classList.remove('on');
+  document.getElementById('ap').classList.add('on');
+  initApp();
+}
+async function doLogin(){
+  const email=document.getElementById('lem').value.trim();
+  const pwd=document.getElementById('lpw').value;
+  const eEl=document.getElementById('le');
+  const btn=document.getElementById('lbtn');
+  eEl.classList.remove('on');
+  btn.disabled=true;btn.textContent='Connexion...';
+  const {data,error} = await sb.auth.signInWithPassword({email,password:pwd});
+  if(error){
+    eEl.textContent='Email ou mot de passe incorrect.';
+    eEl.classList.add('on');
+    btn.disabled=false;btn.textContent='SE CONNECTER';
+    return;
+  }
+  CU=data.user;await loadP();showApp();
+}
+async function doLogout(){await sb.auth.signOut();CU=null;CP=null;showLogin();}
+
+// APP INIT
+function initApp(){
+  document.getElementById('uN').textContent=CP.name;
+  document.getElementById('uR').innerHTML=`<span class="r${CP.role[0]}">${RC[CP.role].lbl}</span>`;
+  buildNav();prefill();
+  goTo(NAV[CP.role][0].items[0].p);
+}
+function prefill(){
+  const pl=CP.vehicle_plate||'';
+  const td=new Date().toISOString().split('T')[0];
+  ['pVh','cVh','iVh','aVh'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=pl;});
+  ['pDt','cDt','iDt','aDt'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=td;});
+}
+function buildNav(){
+  let h='';
+  (NAV[CP.role]||[]).forEach(sec=>{
+    h+=`<div class="ns">${sec.s}</div>`;
+    sec.items.forEach(it=>h+=`<div class="ni" id="ni_${it.p}" onclick="goTo('${it.p}')"><span style="font-size:15px;width:18px;text-align:center">${it.i}</span>${it.l}</div>`);
+  });
+  document.getElementById('sbN').innerHTML=h;
+}
+
+// NAVIGATION
+function goTo(page){
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  const ni=document.getElementById('ni_'+page);if(ni)ni.classList.add('on');
+  const T={dash:'Tableau de bord',veh:'Véhicules',chf:'Chauffeurs',mis:'Missions',parc:'Parcours',carb:'Carburant',inc:'Incidents',acc:'Accidents',ent:'Entretiens',users:'Utilisateurs',rap:'Rapports Mensuels'};
+  document.getElementById('pgT').textContent=T[page]||page;
+  sC(`<div style="text-align:center;padding:60px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div>Chargement...</div>`);
+  sA('');
+  const R={dash:pgD,veh:pgV,chf:pgCh,mis:pgM,parc:pgPa,carb:pgCa,inc:pgIn,acc:pgAc,ent:pgEn,users:pgUs,rap:pgRa};
+  if(R[page])R[page]();
+}
+
+// HELPERS
+function mn(t){return `<span style="font-family:var(--fm);font-size:12px">${t}</span>`;}
+function bdg(t,c){return `<span class="bdg b${c}">${t}</span>`;}
+function sbdg(s){
+  const m={Disponible:'gg','En panne':'rr','En mission':'yy',Entretien:'bl',Terminée:'gg','En cours':'yy',Planifiée:'bl',Résolu:'gg',Ouvert:'rr','En traitement':'yy',URGENT:'rr',Planifié:'bl',Actif:'gg',Suspendu:'rr',Mineur:'gg','Modéré':'yy',Majeur:'rr',Critique:'rr'};
+  return bdg(s,m[s]||'yy');
+}
+function tbl(hs,rows,empty='Aucune donnée.'){
+  if(!rows.length)return `<div class="tw" style="padding:30px;text-align:center;color:var(--mu);font-size:13px">${empty}</div>`;
+  return `<div class="tw"><table><tr>${hs.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+function sh(t,b=''){return `<div class="sh"><div class="shtit">${t}</div><div style="display:flex;gap:8px">${b}</div></div>`;}
+function sC(h){document.getElementById('pgC').innerHTML=h;}
+function sA(h){document.getElementById('pgA').innerHTML=h;}
+function bH(l,fn,s='bp'){return `<button class="btn ${s}" onclick="${fn}">${l}</button>`;}
+function om(id){document.getElementById(id).classList.add('on');}
+function cm(id){document.getElementById(id).classList.remove('on');}
+document.querySelectorAll('.ov').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');}));
+function tk(msg,type='ok'){
+  const t=document.getElementById('tEl');
+  t.textContent=(type==='ok'?'✅ ':'❌ ')+msg;
+  t.className=`tos t${type==='ok'?'ok':'er'} on`;
+  setTimeout(()=>t.classList.remove('on'),3500);
+}
+function mc(){return new Date().toISOString().slice(0,7);}
+
+// FILTER BAR (admin/responsable)
+function fb(page){
+  if(CP.role==='chauffeur')return '';
+  return `<div class="fb2">
+    <span style="font-size:10px;color:var(--mu);font-family:var(--fm)">FILTRER :</span>
+    <select id="fD_${page}" onchange="fr('${page}')" style="background:var(--bg);border:1px solid var(--bd);border-radius:8px;color:var(--tx);padding:7px 12px;font-size:12px;font-family:var(--fm)">
+      <option value="">Tous les chauffeurs</option>
+    </select>
+    <select id="fM_${page}" onchange="fr('${page}')" style="background:var(--bg);border:1px solid var(--bd);border-radius:8px;color:var(--tx);padding:7px 12px;font-size:12px;font-family:var(--fm)">
+      <option value="">Tous les mois</option>
+      <option value="2025-03">Mars 2025</option><option value="2025-02">Février 2025</option><option value="2025-01">Janvier 2025</option>
+    </select>
+    <button class="btn bg bsm" onclick="fr('${page}',true)">✕</button>
+  </div>`;
+}
+async function fillDs(page){
+  const sel=document.getElementById('fD_'+page);if(!sel)return;
+  const {data}=await sb.from('profiles').select('id,name').eq('role','chauffeur');
+  (data||[]).forEach(u=>{const o=document.createElement('option');o.value=u.id;o.textContent=u.name;sel.appendChild(o);});
+}
+function gF(page){return{drv:document.getElementById('fD_'+page)?.value||'',mois:document.getElementById('fM_'+page)?.value||''};}
+function fr(page,reset=false){
+  if(reset){const d=document.getElementById('fD_'+page);const m=document.getElementById('fM_'+page);if(d)d.value='';if(m)m.value='';}
+  const R={parc:ldPa,carb:ldCa,inc:ldIn,acc:ldAc};if(R[page])R[page]();
+}
+
+// ============================================================
+// PAGES
+// ============================================================
+
+// DASHBOARD
+async function pgD(){
+  sA(`<span style="font-size:11px;color:var(--mu);font-family:var(--fm)">${new Date().toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</span>`);
+  if(CP.role==='chauffeur'){
+    const m=mc();
+    const [{data:pa},{data:ca},{data:inc}]=await Promise.all([
+      sb.from('parcours').select('*').eq('driver_id',CU.id).eq('mois',m).order('date',{ascending:false}),
+      sb.from('carburant').select('*').eq('driver_id',CU.id).eq('mois',m).order('date',{ascending:false}),
+      sb.from('incidents').select('*').eq('driver_id',CU.id).eq('mois',m),
+    ]);
+    const {data:vh}=await sb.from('vehicles').select('*').eq('plate',CP.vehicle_plate||'').maybeSingle();
+    const km=(pa||[]).reduce((s,p)=>s+p.distance,0);
+    const lt=(ca||[]).reduce((s,c)=>s+parseFloat(c.litres),0);
+    const manq=(ca||[]).filter(c=>c.mode_paiement==='especes'&&!c.recu_remis).length;
+    let h=`<div class="mvb">
+      <div style="font-size:48px">🚗</div>
+      <div>
+        <div style="font-size:10px;font-family:var(--fm);color:var(--mu);letter-spacing:1px">MON VÉHICULE ATTRIBUÉ</div>
+        <div style="font-size:22px;font-family:var(--fh);font-weight:800;margin:4px 0">${vh?vh.plate:CP.vehicle_plate||'—'}</div>
+        <div style="font-size:13px;color:var(--mu)">${vh?vh.brand+' '+vh.model+' · '+vh.fuel_type:''}</div>
+        ${vh?sbdg(vh.status):''}
+      </div>
+      <div style="margin-left:auto;text-align:right">
+        <div style="font-size:11px;color:var(--mu)">Kilométrage actuel</div>
+        <div style="font-family:var(--fm);font-size:22px;color:var(--ac)">${vh?(vh.mileage||0).toLocaleString():'—'} km</div>
+      </div>
+    </div>`;
+    if(manq)h+=`<div class="al alr"><span style="font-size:20px">⚠️</span>
+      <div><div style="font-size:13px;font-weight:600;color:var(--rd)">${manq} reçu(s) espèces à remettre au responsable</div>
+      <div style="font-size:12px;color:var(--mu);margin-top:2px">Délai 24h — Sans justificatif, la prise est imputée à votre charge.</div></div>
+      <button class="btn bd2 bsm" style="margin-left:auto" onclick="goTo('carb')">Voir →</button></div>`;
+    h+=`<div class="kg" style="grid-template-columns:repeat(4,1fr)">
+      <div class="kc kgn"><div class="kl">Parcours du mois</div><div class="kv">${(pa||[]).length}</div><div class="ks">${km} km total</div></div>
+      <div class="kc ky"><div class="kl">Prises carburant</div><div class="kv">${(ca||[]).length}</div><div class="ks">${lt.toFixed(0)} L</div></div>
+      <div class="kc kr"><div class="kl">Incidents</div><div class="kv">${(inc||[]).length}</div><div class="ks">ce mois</div></div>
+      <div class="kc ${manq?'kr':'kgn'}"><div class="kl">Reçus manquants</div><div class="kv">${manq}</div><div class="ks">${manq?'⚠️ À régulariser':'✓ Complet'}</div></div>
+    </div>`;
+    h+=sh('Actions rapides — Saisies du jour');
+    h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px">
+      <button class="btn bp" style="padding:16px;justify-content:flex-start;gap:12px" onclick="om('mP')"><span style="font-size:22px">📍</span><div style="text-align:left"><div style="font-weight:600">Enregistrer un parcours</div><div style="font-size:11px;opacity:.7;margin-top:2px">Trajet effectué aujourd'hui</div></div></button>
+      <button class="btn bp" style="padding:16px;justify-content:flex-start;gap:12px" onclick="om('mC')"><span style="font-size:22px">⛽</span><div style="text-align:left"><div style="font-weight:600">Saisir une prise carburant</div><div style="font-size:11px;opacity:.7;margin-top:2px">Carte ou espèces</div></div></button>
+      <button class="btn bg" style="padding:16px;justify-content:flex-start;gap:12px" onclick="om('mI')"><span style="font-size:22px">⚠️</span><div style="text-align:left"><div style="font-weight:600">Déclarer un incident</div><div style="font-size:11px;opacity:.7;margin-top:2px">Panne, pneu, etc.</div></div></button>
+      <button class="btn bd2" style="padding:16px;justify-content:flex-start;gap:12px" onclick="om('mA')"><span style="font-size:22px">💥</span><div style="text-align:left"><div style="font-weight:600">Déclarer un accident</div><div style="font-size:11px;opacity:.7;margin-top:2px">Collision, choc</div></div></button>
+    </div>`;
+    h+=sh('Mes derniers parcours');
+    h+=tbl(['Date','Départ → Arrivée','Distance','Carburant','Objet'],
+      (pa||[]).slice(0,5).map(p=>[mn(p.date),p.depart+' → '+p.arrivee,mn(p.distance+' km'),mn((p.carburant_l||0)+' L'),p.objet||'—']),
+      'Aucun parcours ce mois. Commencez par enregistrer votre premier trajet.');
+    sC(h);
+  } else if(CP.role==='technicien'){
+    const {data:ent}=await sb.from('entretiens').select('*').order('date_prevue');
+    let h=`<div class="kg" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kc kr"><div class="kl">Urgents</div><div class="kv">${(ent||[]).filter(e=>e.statut==='URGENT').length}</div></div>
+      <div class="kc ky"><div class="kl">Planifiés</div><div class="kv">${(ent||[]).filter(e=>e.statut==='Planifié').length}</div></div>
+      <div class="kc kb"><div class="kl">Total</div><div class="kv">${(ent||[]).length}</div></div>
+    </div>`;
+    h+=sh('Entretiens à traiter');
+    h+=tbl(['Véhicule','Type','Date prévue','Garage','Coût (FCFA)','Statut'],
+      (ent||[]).map(e=>[e.vehicle_plate,e.type_entretien,mn(e.date_prevue||'—'),e.garage||'—',mn((e.cout_estime||0).toLocaleString()),sbdg(e.statut)]));
+    sC(h);
+  } else {
+    // Admin / Responsable
+    const m=mc();
+    const [{data:pa},{data:ca},{data:inc},{data:chs}]=await Promise.all([
+      sb.from('parcours').select('*, profiles(name)').eq('mois',m),
+      sb.from('carburant').select('*, profiles(name)').eq('mois',m),
+      sb.from('incidents').select('*').neq('statut','Résolu'),
+      sb.from('profiles').select('*').eq('role','chauffeur'),
+    ]);
+    const km=(pa||[]).reduce((s,p)=>s+p.distance,0);
+    const lt=(ca||[]).reduce((s,c)=>s+parseFloat(c.litres),0);
+    const tt=(ca||[]).reduce((s,c)=>s+parseInt(c.montant_total),0);
+    let h=`<div class="kg">
+      <div class="kc kgn"><div class="kl">KM parcourus</div><div class="kv">${km}<span style="font-size:14px">km</span></div><div class="ks">${(pa||[]).length} trajets saisis</div></div>
+      <div class="kc ky"><div class="kl">Carburant (mois)</div><div class="kv">${lt.toFixed(0)}<span style="font-size:14px">L</span></div><div class="ks">${Math.round(tt/1000)}k FCFA</div></div>
+      <div class="kc kr"><div class="kl">Incidents ouverts</div><div class="kv">${(inc||[]).length}</div><div class="ks">à traiter</div></div>
+      <div class="kc kb"><div class="kl">Chauffeurs actifs</div><div class="kv">${(chs||[]).length}</div></div>
+    </div>`;
+    h+=sh('Suivi par chauffeur — '+m,bH('📈 Rapports','goTo("rap")','bg'));
+    const rows=(chs||[]).map(u=>{
+      const cp=(pa||[]).filter(p=>p.driver_id===u.id);
+      const cc=(ca||[]).filter(c=>c.driver_id===u.id);
+      const ci=(inc||[]).filter(i=>i.driver_id===u.id);
+      const km2=cp.reduce((s,p)=>s+p.distance,0);
+      const lt2=cc.reduce((s,c)=>s+parseFloat(c.litres),0);
+      const tt2=cc.reduce((s,c)=>s+parseInt(c.montant_total),0);
+      const manq=cc.filter(c=>c.mode_paiement==='especes'&&!c.recu_remis).length;
+      return[`<div style="font-weight:600">${u.name}</div><div style="font-size:11px;color:var(--mu);font-family:var(--fm)">${u.vehicle_plate||'—'}</div>`,
+        mn(cp.length+' trajet(s) · '+km2+' km'),mn(lt2.toFixed(0)+' L · '+Math.round(tt2/1000)+'k F'),
+        manq>0?bdg(manq+' manquant(s)','rr'):bdg('✓ Complet','gg'),
+        ci.length?bdg(ci.length+' ouvert(s)','rr'):bdg('Aucun','gg'),
+        `<button class="btn bg bsm" onclick="rapI('${u.id}','${u.name}','${m}')">📄 Rapport</button>`];
+    });
+    h+=tbl(['Chauffeur','Parcours du mois','Carburant du mois','Reçus','Incidents','Rapport'],rows,'Aucun chauffeur en flotte.');
+    sC(h);
+  }
+}
+
+// VÉHICULES
+async function pgV(){
+  const {data}=await sb.from('vehicles').select('*, profiles(name)');
+  let h=`<div class="g3">`;
+  (data||[]).forEach(v=>{
+    h+=`<div class="vc">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px"><div class="vplate">${v.plate}</div>${sbdg(v.status)}</div>
+      <div style="font-size:12px;color:var(--mu);margin:6px 0 10px">${v.brand} ${v.model} · ${v.year} · ${v.fuel_type}</div>
+      <div style="display:flex;gap:14px;margin-bottom:10px">
+        <div><div style="font-family:var(--fm);font-size:15px;color:var(--ac)">${(v.mileage||0).toLocaleString()}</div><div style="font-size:10px;color:var(--mu)">km</div></div>
+        <div><div style="font-size:12px;font-family:var(--fm)">${v.profiles?.name||'—'}</div><div style="font-size:10px;color:var(--mu)">chauffeur</div></div>
+      </div>
+      <div style="font-size:11px;color:var(--mu);font-family:var(--fm)">Assurance : ${v.insurance_exp||'—'}</div>
+    </div>`;
+  });
+  h+=`</div>`;sC(h);
+}
+
+// CHAUFFEURS
+async function pgCh(){
+  const m=mc();
+  const {data:chs}=await sb.from('profiles').select('*').eq('role','chauffeur');
+  let h=`<div class="g3">`;
+  for(const u of(chs||[])){
+    const [{data:pa},{data:ca}]=await Promise.all([
+      sb.from('parcours').select('distance').eq('driver_id',u.id).eq('mois',m),
+      sb.from('carburant').select('litres,montant_total,mode_paiement,recu_remis').eq('driver_id',u.id).eq('mois',m),
+    ]);
+    const km=(pa||[]).reduce((s,p)=>s+p.distance,0);
+    const lt=(ca||[]).reduce((s,c)=>s+parseFloat(c.litres),0);
+    const tt=(ca||[]).reduce((s,c)=>s+parseInt(c.montant_total),0);
+    const manq=(ca||[]).filter(c=>c.mode_paiement==='especes'&&!c.recu_remis).length;
+    h+=`<div style="background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:20px;display:flex;gap:14px">
+      <div style="width:48px;height:48px;border-radius:12px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">👤</div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:14px">${u.name}</div>
+        <div style="font-size:11px;color:var(--mu);font-family:var(--fm)">${u.vehicle_plate||'Aucun véhicule'}</div>
+        <div style="background:var(--s2);border-radius:8px;padding:8px 10px;font-size:11px;margin-top:10px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--mu)">Parcours du mois</span><span style="font-family:var(--fm);color:var(--ac)">${(pa||[]).length} · ${km} km</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--mu)">Carburant</span><span style="font-family:var(--fm);color:var(--ac)">${lt.toFixed(0)} L · ${Math.round(tt/1000)}k F</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--mu)">Reçus manquants</span><span style="font-family:var(--fm);color:${manq?'var(--rd)':'var(--gn)'}">${manq?manq+' ⚠️':'✓ Complet'}</span></div>
+        </div>
+        <div style="margin-top:10px"><button class="btn bg bsm" onclick="rapI('${u.id}','${u.name}','${m}')">📄 Rapport ${m}</button></div>
+      </div>
+    </div>`;
+  }
+  h+=`</div>`;sC(h);
+}
+
+// MISSIONS
+async function pgM(){
+  let q=sb.from('missions').select('*, profiles!missions_driver_id_fkey(name)').order('date_depart',{ascending:false});
+  if(CP.role==='chauffeur')q=q.eq('driver_id',CU.id);
+  const {data}=await q;
+  sC(tbl(['Référence','Véhicule','Chauffeur','Départ','Destination','Date','Statut'],
+    (data||[]).map(m=>[mn(m.ref),mn(m.vehicle_plate),m.profiles?.name||'—',m.depart,m.destination,mn(m.date_depart?.split('T')[0]||'—'),sbdg(m.status)]),
+    'Aucune mission.'));
+}
+
+// PARCOURS
+async function pgPa(){
+  sA(bH('+ Enregistrer Parcours','om("mP")'));
+  sC(fb('parc')+`<div style="text-align:center;padding:40px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div></div>`);
+  await fillDs('parc');await ldPa();
+}
+async function ldPa(){
+  const {drv,mois}=gF('parc');
+  let q=sb.from('parcours').select('*, profiles(name)').order('date',{ascending:false});
+  if(CP.role==='chauffeur')q=q.eq('driver_id',CU.id);
+  else if(drv)q=q.eq('driver_id',drv);
+  if(mois)q=q.eq('mois',mois);
+  const {data}=await q;
+  const km=(data||[]).reduce((s,p)=>s+p.distance,0);
+  const lb=(data||[]).reduce((s,p)=>s+(p.carburant_l||0),0);
+  const el=document.getElementById('pgC');
+  const fh=el.innerHTML.split('<div class="kg')[0].split('<div class="tw')[0];
+  el.innerHTML=fh+`<div class="kg" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+    <div class="kc kgn"><div class="kl">Trajets</div><div class="kv">${(data||[]).length}</div></div>
+    <div class="kc ky"><div class="kl">KM totaux</div><div class="kv">${km}<span style="font-size:14px">km</span></div></div>
+    <div class="kc kb"><div class="kl">Carburant</div><div class="kv">${lb.toFixed(1)}<span style="font-size:14px">L</span></div></div>
+  </div>`+sh('Parcours')+
+  tbl(['Date',...(CP.role!=='chauffeur'?['Chauffeur']:[]),'Véhicule','Départ → Arrivée','Distance','Durée','Carburant','Objet'],
+    (data||[]).map(p=>[mn(p.date),...(CP.role!=='chauffeur'?[p.profiles?.name||'—']:[]),mn(p.vehicle_plate),p.depart+' → '+p.arrivee,mn(p.distance+' km'),mn(p.duree||'—'),mn((p.carburant_l||0)+' L'),p.objet||'—']),
+    'Aucun parcours.');
+}
+
+// CARBURANT
+async function pgCa(){
+  sA(bH('+ Prise Carburant','om("mC")'));
+  sC(fb('carb')+`<div style="text-align:center;padding:40px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div></div>`);
+  await fillDs('carb');
+  const {data:ct}=await sb.from('cartes_carburant').select('*').eq('statut','Actif');
+  curCt=ct||[];upCt();await ldCa();
+}
+async function ldCa(){
+  const {drv,mois}=gF('carb');
+  let q=sb.from('carburant').select('*, profiles(name)').order('date',{ascending:false});
+  if(CP.role==='chauffeur')q=q.eq('driver_id',CU.id);
+  else if(drv)q=q.eq('driver_id',drv);
+  if(mois)q=q.eq('mois',mois);
+  const {data}=await q;
+  const totL=(data||[]).reduce((s,c)=>s+parseFloat(c.litres),0);
+  const totF=(data||[]).reduce((s,c)=>s+parseInt(c.montant_total),0);
+  const cF=(data||[]).filter(c=>c.mode_paiement==='carte').reduce((s,c)=>s+parseInt(c.montant_total),0);
+  const eF=(data||[]).filter(c=>c.mode_paiement==='especes').reduce((s,c)=>s+parseInt(c.montant_total),0);
+  const manq=(data||[]).filter(c=>c.mode_paiement==='especes'&&!c.recu_remis);
+  const el=document.getElementById('pgC');
+  const fh=el.innerHTML.split('<div class="al')[0].split('<div class="kg')[0];
+  let html=fh;
+  if(manq.length)html+=`<div class="al alr"><span style="font-size:20px">⚠️</span>
+    <div><div style="font-size:13px;font-weight:600;color:var(--rd)">${manq.length} reçu(s) espèces non justifié(s)</div>
+    <div style="font-size:12px;color:var(--mu);margin-top:2px">${manq.map(c=>(c.profiles?.name||'')+' · '+c.date).join(' — ')}</div></div></div>`;
+  html+=`<div class="kg"><div class="kc ky"><div class="kl">Total (L)</div><div class="kv">${totL.toFixed(0)}<span style="font-size:14px">L</span></div></div>
+    <div class="kc kb"><div class="kl">Coût total</div><div class="kv">${Math.round(totF/1000)}k</div><div class="ks">FCFA</div></div>
+    <div class="kc kgn"><div class="kl">💳 Cartes</div><div class="kv">${Math.round(cF/1000)}k</div></div>
+    <div class="kc kr"><div class="kl">💵 Espèces</div><div class="kv" style="color:var(--pu)">${Math.round(eF/1000)}k</div></div>
+  </div>`;
+  html+=sh('Transactions carburant');
+  html+=tbl(['Date',...(CP.role!=='chauffeur'?['Chauffeur']:[]),'Véhicule','Station','Mode','Litres','Montant','KM','Justificatif'],
+    (data||[]).map(c=>[mn(c.date),...(CP.role!=='chauffeur'?[c.profiles?.name||'—']:[]),mn(c.vehicle_plate),c.station,
+      c.mode_paiement==='carte'?bdg('💳 '+(c.compagnie||''),'bl'):bdg('💵 Espèces','pu'),
+      mn(parseFloat(c.litres).toFixed(1)+' L'),mn(parseInt(c.montant_total).toLocaleString()),
+      mn(c.kilometrage?.toLocaleString()||'—'),
+      c.mode_paiement==='carte'?mn(c.num_carte||'—'):(c.recu_remis?bdg('✓ Remis','gg'):bdg('⚠ Manquant','rr'))]),
+    'Aucune transaction.');
+  el.innerHTML=html;
+}
+
+// INCIDENTS
+async function pgIn(){
+  sA(bH('⚠️ Déclarer Incident','om("mI")','bd2'));
+  sC(fb('inc')+`<div style="text-align:center;padding:40px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div></div>`);
+  await fillDs('inc');await ldIn();
+}
+async function ldIn(){
+  const {drv,mois}=gF('inc');
+  let q=sb.from('incidents').select('*, profiles(name)').order('date',{ascending:false});
+  if(CP.role==='chauffeur')q=q.eq('driver_id',CU.id);
+  else if(drv)q=q.eq('driver_id',drv);
+  if(mois)q=q.eq('mois',mois);
+  const {data}=await q;
+  const sc={Mineur:'gg','Modéré':'yy',Majeur:'rr',Critique:'rr'};
+  const ss={Résolu:'gg','En traitement':'yy',Ouvert:'rr'};
+  const el=document.getElementById('pgC');
+  const fh=el.innerHTML.split('<div class="tw')[0];
+  el.innerHTML=fh+tbl(['Réf','Date',...(CP.role!=='chauffeur'?['Chauffeur']:[]),'Véhicule','Type','Lieu','Sévérité','Statut'],
+    (data||[]).map(i=>[mn(i.ref),mn(i.date),...(CP.role!=='chauffeur'?[i.profiles?.name||'—']:[]),mn(i.vehicle_plate),i.type_incident,i.lieu,bdg(i.severite,sc[i.severite]||'yy'),bdg(i.statut,ss[i.statut]||'yy')]),
+    'Aucun incident déclaré.');
+}
+
+// ACCIDENTS
+async function pgAc(){
+  sA(bH('💥 Déclarer Accident','om("mA")','bd2'));
+  sC(fb('acc')+`<div style="text-align:center;padding:40px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div></div>`);
+  await fillDs('acc');await ldAc();
+}
+async function ldAc(){
+  const {drv,mois}=gF('acc');
+  let q=sb.from('accidents').select('*, profiles(name)').order('date',{ascending:false});
+  if(CP.role==='chauffeur')q=q.eq('driver_id',CU.id);
+  else if(drv)q=q.eq('driver_id',drv);
+  if(mois)q=q.eq('mois',mois);
+  const {data}=await q;
+  const el=document.getElementById('pgC');
+  const fh=el.innerHTML.split('<div class="tw')[0];
+  el.innerHTML=fh+tbl(['Réf','Date',...(CP.role!=='chauffeur'?['Chauffeur']:[]),'Véhicule','Lieu','Tiers','Blessés','Dommages (FCFA)','Assurance'],
+    (data||[]).map(a=>[mn(a.ref),mn(a.date),...(CP.role!=='chauffeur'?[a.profiles?.name||'—']:[]),mn(a.vehicle_plate),a.lieu,a.tiers||'—',a.blesses||'—',mn((a.dommages_fcfa||0).toLocaleString()),sbdg(a.statut_assurance||'—')]),
+    'Aucun accident déclaré.');
+}
+
+// ENTRETIENS
+async function pgEn(){
+  const {data}=await sb.from('entretiens').select('*').order('date_prevue');
+  sC(tbl(['Véhicule','Type','Date prévue','KM','Garage','Coût (FCFA)','Statut'],
+    (data||[]).map(e=>[e.vehicle_plate,e.type_entretien,mn(e.date_prevue||'—'),mn(e.km_declencheur?.toLocaleString()||'—'),e.garage||'—',mn((e.cout_estime||0).toLocaleString()),sbdg(e.statut)])));
+}
+
+// UTILISATEURS
+async function pgUs(){
+  const {data}=await sb.from('profiles').select('*').order('role');
+  const rc={admin:'gg',responsable:'bl',chauffeur:'gg',technicien:'pu'};
+  let h=tbl(['Utilisateur','Rôle','Véhicule','Statut'],
+    (data||[]).map(u=>[
+      `<div style="font-weight:600">${u.name}</div><div style="font-size:11px;color:var(--mu);font-family:var(--fm)">${u.id.slice(0,8)}...</div>`,
+      bdg(RC[u.role]?.lbl||u.role,rc[u.role]||'yy'),
+      u.vehicle_plate?mn(u.vehicle_plate):'<span style="color:var(--mu)">—</span>',
+      bdg('Actif','gg')
+    ]));
+  h+=`<div style="background:var(--s2);border:1px solid var(--bd);border-radius:14px;padding:20px;margin-top:8px">
+    <div style="font-family:var(--fh);font-size:15px;font-weight:700;margin-bottom:12px">ℹ️ Gestion des accès</div>
+    <p style="font-size:13px;color:var(--mu);line-height:1.7">
+      Les comptes sont gérés via <strong style="color:var(--tx)">Supabase Dashboard → Authentication → Users</strong>.<br>
+      Pour créer un chauffeur : créez le compte dans Supabase Auth, puis ajoutez son profil dans la table <span style="font-family:var(--fm);color:var(--ac)">profiles</span> avec son rôle et son véhicule.<br>
+      La sécurité RLS garantit qu'un chauffeur ne peut jamais voir ou modifier les données d'un autre.
+    </p>
+  </div>`;
+  sC(h);
+}
+
+// RAPPORTS
+async function pgRa(){
+  sA(`<select id="rM" onchange="pgRa()" style="background:var(--s2);border:1px solid var(--bd);border-radius:8px;color:var(--tx);padding:7px 12px;font-size:12px;font-family:var(--fm)">
+    <option value="2025-03">Mars 2025</option><option value="2025-02">Février 2025</option><option value="2025-01">Janvier 2025</option>
+  </select>${bH('📥 Export groupe','rapG()','bg')}${bH('🖨️ Imprimer','window.print()','bg')}`);
+  sC(`<div style="text-align:center;padding:60px;color:var(--mu)"><div class="sp" style="margin:0 auto 12px"></div>Génération...</div>`);
+  const mois=document.getElementById('rM')?.value||'2025-03';
+  const [{data:chs},{data:pA},{data:cA},{data:iA},{data:aA}]=await Promise.all([
+    sb.from('profiles').select('*').eq('role','chauffeur'),
+    sb.from('parcours').select('*').eq('mois',mois),
+    sb.from('carburant').select('*').eq('mois',mois),
+    sb.from('incidents').select('*').eq('mois',mois),
+    sb.from('accidents').select('*').eq('mois',mois),
+  ]);
+  let h=`<div style="font-family:var(--fh);font-size:18px;font-weight:800;margin-bottom:4px">Rapports Mensuels — ${mois}</div>
+  <div style="font-size:11px;color:var(--mu);font-family:var(--fm);margin-bottom:24px">Généré le ${new Date().toLocaleDateString('fr-FR')} · FleetPro · Données en temps réel Supabase</div>`;
+  h+=sh('Rapport individuel par chauffeur');
+  for(const u of(chs||[])){
+    const cp=(pA||[]).filter(p=>p.driver_id===u.id);
+    const cc=(cA||[]).filter(c=>c.driver_id===u.id);
+    const ci=(iA||[]).filter(i=>i.driver_id===u.id);
+    const ca=(aA||[]).filter(a=>a.driver_id===u.id);
+    const km=cp.reduce((s,p)=>s+p.distance,0);
+    const lt=cc.reduce((s,c)=>s+parseFloat(c.litres),0);
+    const tt=cc.reduce((s,c)=>s+parseInt(c.montant_total),0);
+    const tCt=cc.filter(c=>c.mode_paiement==='carte').reduce((s,c)=>s+parseInt(c.montant_total),0);
+    const tEs=cc.filter(c=>c.mode_paiement==='especes').reduce((s,c)=>s+parseInt(c.montant_total),0);
+    const manq=cc.filter(c=>c.mode_paiement==='especes'&&!c.recu_remis).length;
+    h+=`<div class="rc2">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:32px">👤</div>
+          <div><div style="font-family:var(--fh);font-size:16px;font-weight:700">${u.name}</div>
+          <div style="font-size:11px;color:var(--mu);font-family:var(--fm)">${u.vehicle_plate||'—'} · Chauffeur · ${mois}</div></div>
+        </div>
+        <button class="btn bp bsm" onclick="rapI('${u.id}','${u.name}','${mois}')">📄 PDF individuel</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+        <div style="background:var(--s2);border-radius:10px;padding:14px;text-align:center"><div style="font-size:10px;color:var(--mu);font-family:var(--fm)">PARCOURS</div><div style="font-size:22px;font-weight:800;font-family:var(--fh);color:var(--gn)">${cp.length}</div><div style="font-size:11px;color:var(--mu)">${km} km</div></div>
+        <div style="background:var(--s2);border-radius:10px;padding:14px;text-align:center"><div style="font-size:10px;color:var(--mu);font-family:var(--fm)">CARBURANT</div><div style="font-size:22px;font-weight:800;font-family:var(--fh);color:var(--ac)">${lt.toFixed(0)} L</div><div style="font-size:11px;color:var(--mu)">${tt.toLocaleString()} FCFA</div></div>
+        <div style="background:var(--s2);border-radius:10px;padding:14px;text-align:center"><div style="font-size:10px;color:var(--mu);font-family:var(--fm)">INCIDENTS</div><div style="font-size:22px;font-weight:800;font-family:var(--fh);color:${ci.length?'var(--rd)':'var(--gn)'}">${ci.length}</div><div style="font-size:11px;color:var(--mu)">${ca.length} accident(s)</div></div>
+        <div style="background:var(--s2);border-radius:10px;padding:14px;text-align:center"><div style="font-size:10px;color:var(--mu);font-family:var(--fm)">REÇUS MANQUANTS</div><div style="font-size:22px;font-weight:800;font-family:var(--fh);color:${manq?'var(--rd)':'var(--gn)'}">${manq}</div><div style="font-size:11px;color:var(--mu)">${manq?'⚠️ À régulariser':'✓ Complet'}</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">
+        <div>
+          <div style="font-size:10px;font-family:var(--fm);color:var(--mu);margin-bottom:6px">DÉTAIL CARBURANT</div>
+          <div class="rr2"><span>💳 Via carte</span><span>${tCt.toLocaleString()} FCFA</span></div>
+          <div class="rr2"><span>💵 Espèces</span><span>${tEs.toLocaleString()} FCFA</span></div>
+          <div class="rr2"><span style="font-weight:600">Total du mois</span><span>${tt.toLocaleString()} FCFA</span></div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-family:var(--fm);color:var(--mu);margin-bottom:6px">DÉTAIL PARCOURS</div>
+          <div class="rr2"><span>Nombre de trajets</span><span>${cp.length}</span></div>
+          <div class="rr2"><span>KM totaux</span><span>${km} km</span></div>
+          <div class="rr2"><span>Moy. / trajet</span><span>${cp.length?Math.round(km/cp.length):0} km</span></div>
+        </div>
+      </div>
+      ${cp.length?`<div style="margin-top:14px">${sh('Détail parcours du mois')}${tbl(['Date','Départ → Arrivée','Distance','Durée','Carburant','Objet'],cp.map(p=>[mn(p.date),p.depart+' → '+p.arrivee,mn(p.distance+' km'),mn(p.duree||'—'),mn((p.carburant_l||0)+' L'),p.objet||'—']))}</div>`:''}
+    </div>`;
+  }
+  // Synthèse groupe
+  const totKm=(pA||[]).reduce((s,p)=>s+p.distance,0);
+  const totLt=(cA||[]).reduce((s,c)=>s+parseFloat(c.litres),0);
+  const totTt=(cA||[]).reduce((s,c)=>s+parseInt(c.montant_total),0);
+  const totCt=(cA||[]).filter(c=>c.mode_paiement==='carte').reduce((s,c)=>s+parseInt(c.montant_total),0);
+  const totEs=(cA||[]).filter(c=>c.mode_paiement==='especes').reduce((s,c)=>s+parseInt(c.montant_total),0);
+  const totMq=(cA||[]).filter(c=>c.mode_paiement==='especes'&&!c.recu_remis).length;
+  h+=sh('Synthèse groupée — '+mois);
+  h+=`<div class="g2">
+    <div class="rc2"><div class="rt2">📍 Parcours — Synthèse flotte</div>
+      <div class="rr2"><span>Trajets totaux</span><span>${(pA||[]).length}</span></div>
+      <div class="rr2"><span>KM totaux</span><span>${totKm} km</span></div>
+      <div class="rr2"><span>Moy. par chauffeur</span><span>${Math.round(totKm/((chs||[]).length||1))} km</span></div>
+    </div>
+    <div class="rc2"><div class="rt2">⛽ Carburant — Synthèse flotte</div>
+      <div class="rr2"><span>Total consommé</span><span>${totLt.toFixed(0)} L</span></div>
+      <div class="rr2"><span>Coût total flotte</span><span>${totTt.toLocaleString()} FCFA</span></div>
+      <div class="rr2"><span>💳 Via cartes</span><span>${totCt.toLocaleString()} FCFA</span></div>
+      <div class="rr2"><span>💵 Espèces</span><span>${totEs.toLocaleString()} FCFA</span></div>
+      <div class="rr2"><span style="${totMq?'color:var(--rd)':'color:var(--gn)'}">Reçus manquants</span><span>${totMq}</span></div>
+    </div>
+  </div>`;
+  sC(h);
+}
+
+function rapI(uid,nom,mois){tk('Rapport PDF de '+nom+' ('+mois+') — connectez jsPDF pour générer le vrai PDF');}
+function rapG(){tk('Export PDF groupe — connectez jsPDF pour générer le vrai PDF');}
+
+// ============================================================
+// SAUVEGARDE SAISIES CHAUFFEUR
+// ============================================================
+async function saveP(){
+  const btn=document.getElementById('bSP');btn.disabled=true;btn.textContent='Enregistrement...';
+  const dt=document.getElementById('pDt').value;
+  const kd=parseInt(document.getElementById('pKd').value);
+  const ka=parseInt(document.getElementById('pKa').value);
+  if(!dt||!document.getElementById('pDp').value||!document.getElementById('pAr').value||!kd||!ka){
+    tk('Remplissez tous les champs obligatoires (*)','err');btn.disabled=false;btn.textContent='✅ Enregistrer';return;
+  }
+  if(ka<=kd){tk('KM arrivée doit être supérieur au KM départ','err');btn.disabled=false;btn.textContent='✅ Enregistrer';return;}
+  const {error}=await sb.from('parcours').insert({
+    driver_id:CU.id,vehicle_plate:CP.vehicle_plate,
+    date:dt,mois:dt.slice(0,7),
+    depart:document.getElementById('pDp').value,
+    arrivee:document.getElementById('pAr').value,
+    km_depart:kd,km_arrivee:ka,
+    duree:document.getElementById('pDu').value||null,
+    carburant_l:parseFloat(document.getElementById('pCb').value)||null,
+    objet:document.getElementById('pObjet').value||null,
+  });
+  btn.disabled=false;btn.textContent='✅ Enregistrer';
+  if(error){tk('Erreur : '+error.message,'err');return;}
+  cm('mP');tk('Parcours enregistré avec succès');
+  // Réinitialiser
+  ['pDp','pAr','pKd','pKa','pDu','pCb'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('pObjet').value='';
+  goTo('parc');
+}
+
+async function saveC(){
+  const btn=document.getElementById('bSC');btn.disabled=true;btn.textContent='Enregistrement...';
+  const isCarte=document.getElementById('pmC').classList.contains('sy');
+  const dt=document.getElementById('cDt').value;
+  const lt=parseFloat(document.getElementById('cLt').value);
+  const px=parseFloat(document.getElementById('cPx').value);
+  if(!dt||!document.getElementById('cSt').value||!lt||!px){
+    tk('Remplissez tous les champs obligatoires (*)','err');btn.disabled=false;btn.textContent='✅ Enregistrer';return;
+  }
+  const {error}=await sb.from('carburant').insert({
+    driver_id:CU.id,vehicle_plate:CP.vehicle_plate,
+    date:dt,mois:dt.slice(0,7),
+    station:document.getElementById('cSt').value,
+    mode_paiement:isCarte?'carte':'especes',
+    compagnie:isCarte?document.getElementById('cCi').value:null,
+    num_carte:isCarte?document.getElementById('cNm').value:null,
+    litres:lt,prix_litre:px,montant_total:Math.round(lt*px),
+    kilometrage:parseInt(document.getElementById('cKm').value)||null,
+    num_bon:isCarte?document.getElementById('cTx').value:(document.getElementById('cRc').value||null),
+    recu_remis:isCarte,
+    motif_especes:!isCarte?document.getElementById('cMo').value:null,
+  });
+  btn.disabled=false;btn.textContent='✅ Enregistrer';
+  if(error){tk('Erreur : '+error.message,'err');return;}
+  cm('mC');tk('Prise carburant enregistrée');
+  goTo('carb');
+}
+
+async function saveI(){
+  const btn=document.getElementById('bSI');btn.disabled=true;
+  const dt=document.getElementById('iDt').value;
+  if(!dt||!document.getElementById('iLi').value||!document.getElementById('iDs').value){
+    tk('Remplissez tous les champs obligatoires (*)','err');btn.disabled=false;return;
+  }
+  const ref='INC-'+Date.now();
+  const {error}=await sb.from('incidents').insert({
+    ref,driver_id:CU.id,vehicle_plate:CP.vehicle_plate||document.getElementById('iVh').value,
+    date:dt,mois:dt.slice(0,7),
+    type_incident:document.getElementById('iTy').value,
+    lieu:document.getElementById('iLi').value,
+    severite:document.getElementById('iSv').value,
+    description:document.getElementById('iDs').value,
+    statut:'Ouvert',
+  });
+  btn.disabled=false;
+  if(error){tk('Erreur : '+error.message,'err');return;}
+  cm('mI');tk('Incident déclaré avec succès');
+  ['iLi','iDs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  goTo('inc');
+}
+
+async function saveA(){
+  const btn=document.getElementById('bSA');btn.disabled=true;
+  const dt=document.getElementById('aDt').value;
+  if(!dt||!document.getElementById('aLi').value||!document.getElementById('aDs').value){
+    tk('Remplissez tous les champs obligatoires (*)','err');btn.disabled=false;return;
+  }
+  const ref='ACC-'+Date.now();
+  const {error}=await sb.from('accidents').insert({
+    ref,driver_id:CU.id,vehicle_plate:CP.vehicle_plate,
+    date:dt,mois:dt.slice(0,7),
+    lieu:document.getElementById('aLi').value,
+    tiers:document.getElementById('aTi').value,
+    blesses:document.getElementById('aBl').value,
+    dommages_fcfa:parseInt(document.getElementById('aDo').value)||0,
+    description:document.getElementById('aDs').value,
+    statut_assurance:'En cours',
+  });
+  btn.disabled=false;
+  if(error){tk('Erreur : '+error.message,'err');return;}
+  cm('mA');tk('Accident déclaré avec succès');
+  goTo('acc');
+}
+
+// CARBURANT MODAL
+function setPM(m){
+  document.getElementById('pmC').className='pm'+(m==='c'?' sy':'');
+  document.getElementById('pmE').className='pm'+(m==='e'?' sp':'');
+  document.getElementById('blC').style.display=m==='c'?'block':'none';
+  document.getElementById('blE').style.display=m==='e'?'block':'none';
+}
+function calcC(){
+  const l=parseFloat(document.getElementById('cLt').value)||0;
+  const p=parseFloat(document.getElementById('cPx').value)||0;
+  document.getElementById('cTt').value=l&&p?Math.round(l*p):'';
+}
+function upCt(){
+  const cie=document.getElementById('cCi')?.value||'';
+  const sel=document.getElementById('cNm');if(!sel)return;
+  const f=curCt.filter(c=>c.compagnie===cie);
+  sel.innerHTML=f.length?f.map(c=>`<option>${c.num_carte}</option>`).join(''):'<option>Aucune carte active</option>';
+  const so=document.getElementById('cSo');if(!so)return;
+  if(f.length){const c=f[0],s=c.plafond-c.consomme;so.textContent=s>0?'✅ Solde : '+s.toLocaleString()+' FCFA':'❌ Plafond atteint';so.style.color=s>20000?'var(--gn)':'var(--rd)';}
+  else{so.textContent='⚠️ Pas de carte active pour cette compagnie';so.style.color='var(--mu)';}
+}
+
+// BOOT
+document.getElementById('lpw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+boot();
+</script>
+</body>
+</html>
